@@ -1,0 +1,70 @@
+name: Publish verified 0.11.0 field-test APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/publish-field-test-0.11.0.yml'
+
+permissions:
+  actions: read
+  contents: write
+
+concurrency:
+  group: publish-field-test-0.11.0
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      TAG: v0.11.0-family-guard-test
+      VALIDATED_COMMIT: 5e5f5d54b225f41d59c71c466fe62b06953e7b0d
+      APK_SHA256: 6da2e086b5dbdd6df3d1d2558c437ff3323ef5c16d4148877812dfc50448032a
+    steps:
+      - name: Verify provenance and recover the existing CI artifact
+        shell: bash
+        run: |
+          set -euo pipefail
+          gh api "repos/$GH_REPO/actions/runs/51773631043" --jq '[.head_sha,.conclusion] | @tsv' > run.tsv
+          read -r sha result < run.tsv
+          test "$sha" = "$VALIDATED_COMMIT"
+          test "$result" = success
+          gh run download 51773631043 --name OpenKinGuard-0.11.0-family-guard-test --dir recovered
+          mapfile -t apks < <(find recovered -type f -name '*.apk')
+          test "${#apks[@]}" -eq 1
+          mkdir release
+          cp "${apks[0]}" release/OpenKinGuard-0.11.0-family-guard-test.apk
+          cd release
+          printf '%s  %s\n' "$APK_SHA256" OpenKinGuard-0.11.0-family-guard-test.apk > SHA256SUMS.txt
+          sha256sum --check SHA256SUMS.txt
+      - name: Publish a prerelease with immutable verified bytes
+        shell: bash
+        run: |
+          set -euo pipefail
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            echo "Release already exists; refusing to overwrite any published APK."
+            exit 1
+          fi
+          cat > notes.md <<'EOF'
+          ## OpenKinGuard 0.11.0 家庭守护独立测试版 / Family Guard Test Preview
+
+          - **版本 / Version:** 0.11.0-family-guard (versionCode 78)
+          - **安装 / Installation:** Android 10 (API 29) and newer. 独立测试 APK，非正式稳定版 / standalone test APK, not a stable release.
+          - **内容 / Features:** 家庭守护、设备状态、授权位置与会话轨迹、地点事件和报平安提醒；保留原有 SOS、健康档案、穿戴和远程协助。 / Family care sessions, device status, consent-based location and session tracks, place events, and check-in reminders; retains SOS, health records, wearables and remote assistance.
+          - **验证 / Validation:** 339 JVM tests passed; Android 10 and 16 emulator smoke tests passed. 双机跨网、真实 GPS、长期后台和耗电仍需真机验证 / Two-device cross-network communication, real GPS, long-running background operation and battery use still need physical-device validation.
+          - **签名 / Signing:** 原始 CI 独立测试包，使用一次性测试签名及独立包名；不能覆盖旧版或同包名不同签名的 APK。 / Original CI standalone APK with one-off test signing and distinct package name; not an in-place upgrade over differently signed APKs.
+          - **校验 / Integrity:** 下载 APK 并与 SHA256SUMS.txt 核对。 / Verify the APK against SHA256SUMS.txt.
+          - [完整更新说明 / Release notes](https://github.com/tigaotg/openkinguard-build/blob/main/RELEASE_NOTES_0.11.0.md)
+          - [原始构建与测试 / Original CI](https://github.com/tigaotg/openkinguard-build/actions/runs/51773631043)
+
+          不作为唯一紧急通信、医疗监护或个人安全保障手段。 / Do not rely on this test version as your sole emergency communication, medical monitoring or personal safety system.
+          EOF
+          gh release create "$TAG" release/OpenKinGuard-0.11.0-family-guard-test.apk release/SHA256SUMS.txt \
+            --target "$VALIDATED_COMMIT" --title "OpenKinGuard 0.11.0 · 家庭守护测试版 / Family Guard Test" \
+            --prerelease --latest=false --notes-file notes.md
+          gh release view "$TAG" --json url,isPrerelease,assets
