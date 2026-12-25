@@ -84,8 +84,8 @@ android {
         applicationId = "io.github.tigaotg.openkinguard.debug"
         minSdk = 29
         targetSdk = 36
-        versionCode = 77
-        versionName = "0.10.7-lan-control-fix"
+        versionCode = 78
+        versionName = "0.11.0-family-guard"
     }
 
     buildTypes {
@@ -96,7 +96,7 @@ android {
         }
         create("fieldTest") {
             initWith(getByName("debug"))
-            applicationIdSuffix = ".fieldtest107"
+            applicationIdSuffix = ".fieldtest110"
             versionNameSuffix = "-field-test"
             signingConfig = signingConfigs.getByName("fieldTest")
             matchingFallbacks += listOf("debug")

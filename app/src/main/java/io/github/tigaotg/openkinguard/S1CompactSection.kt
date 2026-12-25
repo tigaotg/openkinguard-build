@@ -1088,6 +1088,8 @@ fun S1CompactSection(themes: GuardThemeRepository, widgetAction: String? = null,
                 unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant)
             NavigationBarItem(selected = page == 0, onClick = { navigateTo(0) },
                 icon = { Text("♥", fontSize = 22.sp) }, label = { Text("求助") }, colors = itemColors)
+            NavigationBarItem(selected = page == 6, onClick = { navigateTo(6) },
+                icon = { Text("⌖", fontSize = 22.sp) }, label = { Text("家人") }, colors = itemColors)
             NavigationBarItem(selected = page == 2, onClick = { navigateTo(2) },
                 icon = { Text("✚", fontSize = 22.sp) }, label = { Text("健康档案") }, colors = itemColors)
             NavigationBarItem(selected = page == 5, onClick = { navigateTo(5) },
@@ -1728,6 +1730,9 @@ fun S1CompactSection(themes: GuardThemeRepository, widgetAction: String? = null,
                     "当前本机没有启动监听，可能无法接收家人的请求")
             }
 
+            if (page == 6) {
+                FamilyGuardPanel(manager) { navigateTo(0) }
+            }
             if (page == 5) {
                 HealthDevicesSection(healthMonitor, WearableSectionMode.OVERVIEW) {
                     navigateTo(3)

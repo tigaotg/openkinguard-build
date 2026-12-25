@@ -24,6 +24,7 @@
     <uses-permission android:name="android.permission.ACCESS_BACKGROUND_LOCATION" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CONNECTED_DEVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_LOCATION" />
     <!-- Only for an explicit, per-session Android screen sharing grant. -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION" />
     <uses-feature android:name="android.hardware.camera.any" android:required="false" />
@@ -137,6 +138,11 @@
             android:name=".S1LanService"
             android:foregroundServiceType="connectedDevice"
             android:stopWithTask="false"
+            android:exported="false" />
+        <service
+            android:name=".FamilyGuardService"
+            android:foregroundServiceType="location|connectedDevice"
+            android:stopWithTask="true"
             android:exported="false" />
         <service
             android:name=".RemoteAssistProjectionService"

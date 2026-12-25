@@ -68,6 +68,7 @@ class S1GuardManager(context: Context) {
     private val keys = AndroidDeviceKeyStore()
     private val store = S1CaseStore(app)
     private val gps = S3GpsCapture(app)
+    internal val familyGuard = FamilyGuardRepository(app)
     private val relay = S2RelayPool(app, keys, { signal() }, { forwardRelayInbound(it) },
         { slot, sender, signed -> receiveFamilyPairing(slot, sender, signed) },
         { slot, sender, session -> receiveFamilyPairingCancel(slot, sender, session) },
@@ -1042,6 +1043,7 @@ class S1GuardManager(context: Context) {
     fun revokeRelation(relationId: String) {
         if (remoteAssistConsent.snapshot()?.relationId == relationId) stopRemoteAssist()
         val revoked = relations().firstOrNull { it.relationId == relationId }
+        familyGuard.revoke(relationId)
         pairings.revoke(relationId) // Local-only. The other device is not silently modified.
         verified.remove(relationId)
         store.update { state ->
@@ -2878,11 +2880,13 @@ class S1GuardManager(context: Context) {
         require(msg.payloadKind == LanTestWire.PING || msg.payloadKind in S1CaseWire.requestKinds ||
             msg.payloadKind == S3LocationWire.REQUEST ||
             msg.payloadKind in RemoteAssistWire.requestKinds ||
-            msg.payloadKind in RemoteAssistStreamWire.requestKinds) {
+            msg.payloadKind in RemoteAssistStreamWire.requestKinds ||
+            msg.payloadKind == FamilyGuardWire.PUSH) {
             "Unsolicited response"
         }
         val body = when (msg.payloadKind) {
             LanTestWire.PING -> LanTestWire.body(msg).relationId
+            FamilyGuardWire.PUSH -> S4MessageWire.decode(msg.payload).relationId
             S3LocationWire.REQUEST -> S3LocationWire.body(msg).relationId
             in RemoteAssistWire.requestKinds -> RemoteAssistWire.body(msg).relationId
             in RemoteAssistStreamWire.requestKinds -> RemoteAssistStreamWire.decode(msg).relationId
@@ -2892,6 +2896,10 @@ class S1GuardManager(context: Context) {
             it.relationId == body && msg.senderDeviceId.value == "okg-${it.peerFingerprint}" }
             ?: throw IllegalArgumentException("Unpaired device")
         val own = keys.createOrLoad().fingerprint
+        if (msg.payloadKind == FamilyGuardWire.PUSH) {
+            handleFamilyGuardSample(socket, signed, peer, own)
+            return
+        }
         if (msg.payloadKind == S3LocationWire.REQUEST) {
             handleLocationRequest(socket, signed, peer, own)
             return
@@ -3092,6 +3100,60 @@ class S1GuardManager(context: Context) {
             store.recordHandshake("收到并答复", msg.payloadKind, peer.relationId, "成功",
                 "验签已通过；签名答复 $answerKind；对端 ${peer.peerFingerprint.take(20)}")
         }
+    }
+
+    /** Separate feature: push only the owner's explicitly selected fields, never request remote sampling. */
+    internal fun sendFamilyGuardSample(relationId: String, sample: FamilyGuardWire.Sample,
+                                       stopped: Boolean = false) {
+        require((sample.flags == 0) == stopped)
+        val peer = relations().singleOrNull { it.relationId == relationId }
+            ?: throw IllegalArgumentException("关系已撤销")
+        val node = verified[relationId]?.let { nodes[it] }
+        ensurePeerEncryptionCard(peer, node)
+        if (!stopped) require(familyGuard.canSend(sample.sessionId, relationId,
+            System.currentTimeMillis())) { "共享已暂停或到期" }
+        val signed = signedMessage(peer, FamilyGuardWire.PUSH, sample.sessionId,
+            FamilyGuardWire.encode(sample))
+        // Recheck after potentially slow key discovery/signing. Never queue private telemetry.
+        require(relations().any { it.relationId == relationId })
+        if (!stopped) require(familyGuard.canSend(sample.sessionId, relationId,
+            System.currentTimeMillis())) { "共享已暂停或到期" }
+        val result = sendSignedFrame(peer, node, LanTestWire.encode(signed), 4000,
+            allowTemporaryQueue = false)
+        val reply = LanTestWire.decode(result.bytes)
+        require(reply.message.eventId.value == sample.sessionId)
+        verifyReply(reply, peer, LanTestWire.PING, sample.sessionId, signed.message.messageId.value)
+        if (result.viaRelay) relayVerifiedAt[relationId] = System.currentTimeMillis()
+        result.directEndpoint?.let { direct.confirmSignedReply(peer.peerFingerprint, it) }
+        signal()
+    }
+
+    private fun handleFamilyGuardSample(socket: Socket, signed: SignedEnvelope, peer: SavedPeer,
+                                        own: String) {
+        val msg = signed.message
+        require(familyGuard.allowed(peer.relationId)) { "未主动开启家人状态接收" }
+        // Persist the same pinned-key replay window before processing private fields.
+        store.update { state ->
+            val admitted = requireNotNull(admit(signed, peer, own, state))
+            state.copy(replay = state.replay +
+                (peer.relationId + "|" + peer.peerFingerprint to admitted),
+                lastVerifiedAt = state.lastVerifiedAt + (peer.relationId to System.currentTimeMillis()),
+                lastNotifiedLossStage = state.lastNotifiedLossStage - peer.relationId) to Unit
+        }
+        val envelope = S4MessageWire.decode(msg.payload)
+        require(envelope.relationId == peer.relationId)
+        val sample = FamilyGuardWire.decode(publicNostr.openCasePayload(envelope.sealed,
+            S4MessageWire.associatedData(peer.relationId, msg)))
+        require(sample.sessionId == msg.eventId.value)
+        require(relations().any { it.relationId == peer.relationId })
+        val notice = familyGuard.receive(peer.relationId, msg.sequence, sample,
+            System.currentTimeMillis())
+        val reply = signedMessage(peer, LanTestWire.ACK, msg.eventId.value,
+            LanTestWire.ackPayload(peer.relationId, msg.messageId.value))
+        writePacket(socket, LanTestWire.encode(reply))
+        notice?.let { FamilyGuardNotifications.notice(app,
+            displayPeerNickname(peer.relationId, peer.peerFingerprint), it, peer.relationId) }
+        signal()
     }
 
     private fun handleLocationRequest(socket: Socket, signed: SignedEnvelope,
@@ -3441,7 +3503,7 @@ class S1GuardManager(context: Context) {
         val header = MessageEnvelope(1, messageId, EventId(eventId), senderId,
             UserId("okg-user-" + subject), recipientId, now, now + validFor, next, kind,
             byteArrayOf(0))
-        val payload = if (kind in S1CaseWire.encryptedKinds) {
+        val payload = if (kind in S1CaseWire.encryptedKinds || kind == FamilyGuardWire.PUSH) {
             val card = store.snapshot().peerEncryptionCards[peer.peerFingerprint]
                 ?: throw IllegalStateException("尚未取得对端签名加密公钥；拒绝发送明文")
             val recipientPublic = publicNostr.messageEncryptionPublic(card, peer)

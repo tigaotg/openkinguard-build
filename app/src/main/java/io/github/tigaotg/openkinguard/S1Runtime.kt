@@ -9,6 +9,7 @@ internal object S1Runtime {
     // A projection foreground service may temporarily own the transport even
     // when the person opens another app. This flag is never persisted.
     @Volatile private var assistForegroundListening = false
+    @Volatile private var familyForegroundListening = false
     @Volatile private var visible = false
     // A dedicated controller Activity is also foreground UI. Without this
     // lease, MainActivity.ON_STOP revokes its own in-progress assist session.
@@ -50,7 +51,7 @@ internal object S1Runtime {
 
     private fun shouldStopTransport(): Boolean =
         S1RuntimeLifecyclePolicy.shouldStop(visible, controllerVisible,
-            backgroundListening, assistForegroundListening)
+            backgroundListening, assistForegroundListening || familyForegroundListening)
 
     @Synchronized fun attachService(context: Context) {
         manager(context).start { uiOnChange?.invoke() }
@@ -74,6 +75,17 @@ internal object S1Runtime {
 
     @Synchronized fun detachAssistForeground() {
         assistForegroundListening = false
+        if (shouldStopTransport()) managerInstance?.stop()
+    }
+
+    @Synchronized fun attachFamilyForeground(context: Context) {
+        familyForegroundListening = true
+        try { manager(context).start { uiOnChange?.invoke() } }
+        catch (error: Exception) { familyForegroundListening = false; throw error }
+    }
+
+    @Synchronized fun detachFamilyForeground() {
+        familyForegroundListening = false
         if (shouldStopTransport()) managerInstance?.stop()
     }
 

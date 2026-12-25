@@ -36,6 +36,7 @@ object LanTestWire {
                 require(parts.size == 3 && parts[0] == "A") { "Invalid test receipt" }
                 Body(requireUuid(parts[1]), requireUuid(parts[2]))
             }
+            FamilyGuardWire.PUSH -> Body(S4MessageWire.decode(message.payload).relationId)
             in S3LocationWire.kinds -> {
                 val location = S3LocationWire.body(message)
                 Body(location.relationId, location.respondingTo)
