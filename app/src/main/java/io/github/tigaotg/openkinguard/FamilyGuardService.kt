@@ -16,6 +16,7 @@ import android.net.NetworkCapabilities
 import android.os.BatteryManager
 import android.os.Build
 import android.os.IBinder
+import android.os.SystemClock
 import io.github.tigaotg.openkinguard.security.protocol.FamilyGuardWire as Wire
 import java.util.concurrent.Executors
 import java.util.concurrent.ScheduledFuture
@@ -108,7 +109,7 @@ class FamilyGuardService : Service() {
 
     private fun tick(id: String) {
         val plan = manager.familyGuard.active()
-        if (plan == null || plan.id != id || System.currentTimeMillis() >= plan.until ||
+        if (plan == null || plan.id != id || System.currentTimeMillis() >= plan.until || SystemClock.elapsedRealtime() >= plan.elapsedUntil ||
             (plan.recipients.isEmpty() && !plan.recordOwn && plan.zone == null && plan.deadline == 0L) ||
             !FamilyGuardNotifications.enabled(this) || (plan.needsLocation && !gps.permitted())) {
             android.os.Handler(mainLooper).post { endSession() }

@@ -3111,13 +3111,13 @@ class S1GuardManager(context: Context) {
         val node = verified[relationId]?.let { nodes[it] }
         ensurePeerEncryptionCard(peer, node)
         if (!stopped) require(familyGuard.canSend(sample.sessionId, relationId,
-            System.currentTimeMillis())) { "共享已暂停或到期" }
+            System.currentTimeMillis(), sample.flags)) { "共享已暂停或到期" }
         val signed = signedMessage(peer, FamilyGuardWire.PUSH, sample.sessionId,
             FamilyGuardWire.encode(sample))
         // Recheck after potentially slow key discovery/signing. Never queue private telemetry.
         require(relations().any { it.relationId == relationId })
         if (!stopped) require(familyGuard.canSend(sample.sessionId, relationId,
-            System.currentTimeMillis())) { "共享已暂停或到期" }
+            System.currentTimeMillis(), sample.flags)) { "共享已暂停或到期" }
         val result = sendSignedFrame(peer, node, LanTestWire.encode(signed), 4000,
             allowTemporaryQueue = false)
         val reply = LanTestWire.decode(result.bytes)

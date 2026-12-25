@@ -2,6 +2,7 @@ package io.github.tigaotg.openkinguard
 
 import android.Manifest
 import android.os.Build
+import android.os.SystemClock
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Canvas
@@ -38,6 +39,7 @@ internal fun FamilyGuardPanel(manager: S1GuardManager, openHelp: () -> Unit) {
     var deadline by remember { mutableIntStateOf(0) }
     var feedback by remember { mutableStateOf("") }
     var busy by remember { mutableStateOf(false) }
+    var selectedDay by remember { mutableStateOf<String?>(null) }
     var clearConfirm by remember { mutableStateOf(false) }
     var startConfirm by remember { mutableStateOf(false) }
     var checkinConfirm by remember { mutableStateOf(false) }
@@ -61,7 +63,7 @@ internal fun FamilyGuardPanel(manager: S1GuardManager, openHelp: () -> Unit) {
         }
     }
     val plan = state.plan
-    val alive = plan != null && now < plan.until
+    val alive = plan != null && now < plan.until && SystemClock.elapsedRealtime() < plan.elapsedUntil
     val local = state.ownPoint?.takeIf { now - it.at <= Wire.FRESH_MS }
     val activePoints = peers.mapNotNull { peer ->
         state.remotes[peer.relationId]?.sample?.takeIf { Wire.fresh(it, now) }
@@ -74,7 +76,7 @@ internal fun FamilyGuardPanel(manager: S1GuardManager, openHelp: () -> Unit) {
         ElevatedCard(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("限时守护进行中", style = MaterialTheme.typography.titleLarge)
-                Text("剩余约 ${((requireNotNull(plan).until - now).coerceAtLeast(0) + 59_999) / 60_000} 分钟")
+                Text("剩余约 ${((minOf(requireNotNull(plan).until - now, plan.elapsedUntil - SystemClock.elapsedRealtime())).coerceAtLeast(0) + 59_999) / 60_000} 分钟")
                 Text("采样间隔约 30 秒；网络或系统限制可能延迟。通知栏可随时停止。")
                 requireNotNull(plan).recipients.keys.forEach { relation ->
                     Text("${manager.peerNickname(relation)}：${state.delivery[relation] ?: "等待首次回执"}",
@@ -119,7 +121,7 @@ internal fun FamilyGuardPanel(manager: S1GuardManager, openHelp: () -> Unit) {
                     FamilyFlag("到达、离开和计划提醒", mask and Wire.EVENTS != 0) { toggle(Wire.EVENTS, it) }
                     HorizontalDivider()
                 }
-                FamilyFlag("记录自己的行程（本机加密，最多七天）", journal) { journal = it }
+                FamilyFlag("记录自己的行程（本机加密，近七天）", journal) { journal = it }
                 Text("计划地点与自动报备", style = MaterialTheme.typography.titleMedium)
                 OutlinedTextField(value = zoneLabel, onValueChange = { zoneLabel = it.take(18) },
                     label = { Text("地点名称（自行命名）") }, modifier = Modifier.fillMaxWidth(),
@@ -148,7 +150,7 @@ internal fun FamilyGuardPanel(manager: S1GuardManager, openHelp: () -> Unit) {
                 if (zone != null) TextButton(onClick = { zone = null }) { Text("清除地点") }
                 Text("预定报平安时间（到点提醒，不代表失踪）")
                 Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    listOf(0, 15, 30, 60).forEach { minutes ->
+                    listOf(0, 15, 30, 45).forEach { minutes ->
                         FilterChip(selected = deadline == minutes, onClick = { deadline = minutes },
                             label = { Text(if (minutes == 0) "关闭" else "${minutes}分") })
                     }
@@ -253,8 +255,21 @@ internal fun FamilyGuardPanel(manager: S1GuardManager, openHelp: () -> Unit) {
     Text("本机历史与报备", style = MaterialTheme.typography.titleLarge)
     Text("本机加密记录：${state.journal.size} 个位置点（上限 ${Wire.MAX_TRACK_POINTS}）")
     if (state.journal.isNotEmpty()) {
-        FamilyPositionPlot(state.journal, true)
-        Text("首条 ${familyTime(state.journal.first().at)} · 最近 ${familyTime(state.journal.last().at)}")
+        val days = state.journal.groupBy { java.text.SimpleDateFormat("yyyy-MM-dd",
+            java.util.Locale.getDefault()).format(Date(it.at)) }
+        val day = selectedDay?.takeIf { it in days } ?: days.keys.last()
+        days.keys.toList().asReversed().forEach { date ->
+            TextButton(onClick = { selectedDay = date }) {
+                Text((if (date == day) "• " else "") + date + " · " + days.getValue(date).size + " 点")
+            }
+        }
+        val dayTrack = days.getValue(day)
+        FamilyPositionPlot(dayTrack, true)
+        Text("首条 ${familyTime(dayTrack.first().at)} · 最近 ${familyTime(dayTrack.last().at)}")
+        dayTrack.takeLast(6).asReversed().forEach { point ->
+            Text("${familyTime(point.at)} · 精度约 ${point.accuracyCm / 100} 米",
+                style = MaterialTheme.typography.bodySmall)
+        }
     }
     state.ownEvents.asReversed().take(12).forEach { (at, event) -> Text("${familyTime(at)} · $event") }
     OutlinedButton(onClick = { clearConfirm = true }) { Text("清除本机及接收轨迹") }
@@ -276,7 +291,7 @@ internal fun FamilyGuardPanel(manager: S1GuardManager, openHelp: () -> Unit) {
             checkinConfirm = false
             scope.launch {
                 feedback = withContext(Dispatchers.IO) { runCatching {
-                    manager.createOwnCheckin(); manager.deliverPending()
+                    manager.createOwnCheckin(); repository.markSafe(System.currentTimeMillis()); manager.deliverPending()
                     "已生成报平安；请在求助页核对实际签名回执"
                 }.getOrElse { "报平安未完成" } }
             }

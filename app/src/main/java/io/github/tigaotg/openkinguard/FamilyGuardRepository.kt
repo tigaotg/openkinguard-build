@@ -1,6 +1,7 @@
 package io.github.tigaotg.openkinguard
 
 import android.content.Context
+import android.os.SystemClock
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
 import android.util.AtomicFile
@@ -17,7 +18,7 @@ import org.json.JSONArray
 
 /** Session settings and incoming data are process-local, with no automatic restart. */
 internal class FamilyGuardRepository(context: Context) {
-    data class Plan(val id: String, val until: Long, val recipients: Map<String, Int>,
+    data class Plan(val id: String, val until: Long, val elapsedUntil: Long, val recipients: Map<String, Int>,
                     val recordOwn: Boolean, val deadline: Long, val zoneLabel: String,
                     val zone: SafetyZonePolicy.Zone?) {
         val needsLocation: Boolean get() = recordOwn || zone != null ||
@@ -46,14 +47,24 @@ internal class FamilyGuardRepository(context: Context) {
 
     @Synchronized fun state(now: Long = System.currentTimeMillis()): State {
         val history = if (localTrack == null) loadJournal(now) else requireNotNull(localTrack)
+        val retained = history.filter { it.at in (now - Wire.RETENTION_MS)..now }
+        if (localTrack != null && retained.size != history.size) {
+            runCatching { vault.save(retained) }.onSuccess { localTrack = retained }
+                .onFailure { error = "过期轨迹清理失败；未覆盖原文件" }
+        }
         return State(plan, accepting.toSet(), remotes.toMap(), tracks.mapValues {
             it.value.filter { p -> p.at >= now - Wire.RETENTION_MS }
         }, localPoint, ownEvents.toList(), delivery.toMap(),
-            history.filter { it.at >= now - Wire.RETENTION_MS }, error)
+            retained, error)
     }
 
     private fun loadJournal(now: Long): List<Wire.Point> {
-        val result = runCatching { vault.load().filter { it.at in (now - Wire.RETENTION_MS)..now } }
+        val result = runCatching {
+            val all = vault.load()
+            val retained = all.filter { it.at in (now - Wire.RETENTION_MS)..now }
+            if (retained.size != all.size) vault.save(retained)
+            retained
+        }
         if (result.isFailure) error = "本机加密轨迹读取失败；未覆盖原文件"
         return result.getOrDefault(emptyList()).also { if (result.isSuccess) localTrack = it }
     }
@@ -67,11 +78,11 @@ internal class FamilyGuardRepository(context: Context) {
                 (it and Wire.HISTORY == 0 || it and Wire.LOCATION != 0)
         })
         require(recipients.isNotEmpty() || recordOwn || zone != null || deadlineMinutes > 0)
-        require(deadlineMinutes in 0..60)
+        require(deadlineMinutes in 0..45)
         require(zoneLabel.toByteArray(Charsets.UTF_8).size <= 72 &&
             zoneLabel.none { it.isISOControl() })
         val next = Plan(UUID.randomUUID().toString(), now + Wire.SESSION_MS,
-            recipients.toMap(), recordOwn,
+            SystemClock.elapsedRealtime() + Wire.SESSION_MS, recipients.toMap(), recordOwn,
             if (deadlineMinutes == 0) 0 else now + deadlineMinutes * 60_000L,
             zoneLabel, zone)
         this.zone = zone
@@ -84,8 +95,13 @@ internal class FamilyGuardRepository(context: Context) {
         return next
     }
     @Synchronized fun active(): Plan? = plan
-    @Synchronized fun canSend(id: String, relation: String, now: Long): Boolean =
-        plan?.let { it.id == id && now < it.until && relation in it.recipients } == true
+    @Synchronized fun canSend(id: String, relation: String, now: Long, mask: Int? = null): Boolean =
+        plan?.let { it.id == id && now < it.until && SystemClock.elapsedRealtime() < it.elapsedUntil &&
+            relation in it.recipients && (mask == null || it.recipients[relation] == mask) } == true
+    @Synchronized fun markSafe(now: Long) {
+        deadlineNotified = true
+        ownEvents = (ownEvents + (now to "本人手动报平安，远端送达需检查签名回执")).takeLast(100)
+    }
     @Synchronized fun end(): Plan? = plan.also { plan = null; localPoint = null; zone = null }
     @Synchronized fun accept(relation: String, enabled: Boolean) {
         if (enabled) accepting.add(relation) else {
@@ -126,8 +142,10 @@ internal class FamilyGuardRepository(context: Context) {
         }
         remotes[relation] = Remote(s, seq, now)
         if (s.flags and Wire.HISTORY == 0) tracks.remove(relation)
-        else if (s.point != null) tracks[relation] = Wire.appendTrack(
-            tracks[relation].orEmpty(), s.point, now)
+        else {
+            val point = s.point
+            if (point != null) tracks[relation] = Wire.appendTrack(tracks[relation].orEmpty(), point, now)
+        }
         return when {
             s.event != Wire.Event.NONE &&
                 (previous?.event != s.event || previous?.label != s.label ||
@@ -141,7 +159,8 @@ internal class FamilyGuardRepository(context: Context) {
     /** Evaluate only the owner's chosen zone and deadline using distinct quality-checked fixes. */
     @Synchronized fun observe(id: String, point: Wire.Point?, battery: Int, charging: Boolean,
                               network: Wire.Network, now: Long): Wire.Sample? {
-        val current = plan?.takeIf { it.id == id && now < it.until } ?: return null
+        val current = plan?.takeIf { it.id == id && now < it.until &&
+            SystemClock.elapsedRealtime() < it.elapsedUntil } ?: return null
         localPoint = point
         if (current.recordOwn && point != null) {
             val history = localTrack ?: loadJournal(now)
