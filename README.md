@@ -1,200 +1,240 @@
-# OpenKinGuard
+# OpenKinGuard · 亲友守护
 
-> **当前 Android 开发版：0.11.0-family-guard（versionCode 78）。** 新增独立家庭守护页面、用户主动选择的一小时会话、设备状态、位置/会话轨迹、地点事件与逐关系共享授权。沿用原有身份、加密、LAN/UDP/P2P/私人中继；公共 Nostr 不转发业务。完整 JVM 回归 339 项通过，Android 10/16 模拟器冷启动、家人页、明确开启/停止前台服务均通过；独立测试 APK 与模拟器作业见 [0.11 验证工作流](https://github.com/tigaotg/openkinguard-build/actions/runs/51773631043)。原有真机、跨网和连续耗电验证不可由云端测试替代。详见 [0.11.0 更新说明](RELEASE_NOTES_0.11.0.md)。
->
-> 以下为历史开发记录，旧版号不代表当前源码基线。
-（开源家人守护）
+**一个开源、公益、隐私优先的亲友互助与安全守护项目。**
 
-> **当前开发预览：0.10.2-family-relay-pairing（versionCode 72）。** “连接家人”新增“同家庭中继添加家人”：可列出同节点在线且经管理员批准的设备指纹，发送签名邀请；对方明确同意、双方核对8位安全码后才创建帮助关系。要求手机和家庭中继同时升级，暂未完成 Android 10/17 双机实测。详见 [0.10.2 更新说明](RELEASE_NOTES_0.10.2.md)。
+**An open-source, public-interest, privacy-first platform for mutual family care and safety.**
+
+[中文](#中文) · [English](#english) · [Actions](https://github.com/tigaotg/openkinguard-build/actions) · [0.11.0 Release Notes](RELEASE_NOTES_0.11.0.md) · [License](LICENSE)
 
-> **当前 Android 测试版：0.10.1-startup-health（versionCode 71，Pilot V4）。** 在 0.10.0 健康档案版上增量加入每次进入前台的权限自检、已同意后台监听时的自动尝试恢复、真实服务执行心跳与开机恢复，以及用户选定的橙色房屋图标。用户主动关闭监听后不会偷偷开启。保留现有 SOS、绑定、P2P、远程协助和医疗数据。详见 [0.10.1 更新说明](RELEASE_NOTES_0.10.1.md)。
+| | |
+| --- | --- |
+| Android | `0.11.0-family-guard` (versionCode 78) |
+| OpenWrt relay | `0.3.8` |
+| Status / 状态 | Development preview / 开发测试阶段 |
+| Verified / 已验证 | 339 JVM tests; Android 10 & 16 emulator smoke tests |
+ 
+---
 
-> **当前 Android 测试版：0.10.0-local-medical（versionCode 70，Pilot V4）。** 底部“记录”改为独立本地“健康档案”，原“记录”搬至设置；增加本机加密医疗资料、药物服药提醒、紧急医疗说明，以及通用 TXT、CSV、ZIP 导入导出和加密备份。**不涉及医疗信息联网或家庭共享，仍需 Android 10/17 真机验证。** 路由器中继、SOS、绑定与远程协助沿用上一版。详见 [0.10.0 更新说明](RELEASE_NOTES_0.10.0.md)。
+## 中文
 
-> **当前 Android 测试版：0.9.33-revoke-and-disconnect（versionCode 68，Pilot V4）。** 在线家人“对方能帮我什么？”中可撤销单个家人的定位权限、结束其本次远程协助授权；远程屏幕共享已开始后若本机持续断网或已建立的 ICE 媒体连接持续失联，会本机撤销授权、停止屏幕共享、显示说明并尝试通知。切换网络时保留短暂恢复时间，远端提示仍取决于 WebRTC 对断线的检测。路由器中继不变（0.3.5）。详见 [0.9.33 更新说明](RELEASE_NOTES_0.9.33.md)。
+### 1. 项目是什么？
 
-> **当前 Android 源码测试版：0.9.32-home-action-permissions（versionCode 67，Pilot V4）。** 在线家人卡片直接显示可用操作，不再需要展开；下方折叠展示“对方能帮我什么”；定位能力未获系统权限时可一键申请 Android 授权，未获此家庭成员的应用内授权时弹出明确同意框。历史位置和地图单独折叠，避免主页冗长。路由器中继仍为 **0.3.5**。详见 [0.9.32 更新说明](RELEASE_NOTES_0.9.32.md)。
+OpenKinGuard（亲友守护）希望让家人、朋友、老年人和其他需要帮助的人，在遇到紧急情况、身体不适、外出失联或设备使用困难时，更容易联系到自己信任的人。
 
-> **当前 Android 源码测试版：0.9.31-home-family-ui（versionCode 66，Pilot V4）。** 家庭节点离线时明确展示“正在尝试连接”；在线家人支持折叠查看互助能力、授权条件与高级 IP 详情；未在线家人移至在线列表下方；定位失败显示用户能执行的步骤，签名技术原因仅在高级信息中显示。沿用 0.9.30 通信机制，路由器中继保持 **0.3.5**。详见 [0.9.31 更新说明](RELEASE_NOTES_0.9.31.md)。
+我们希望构建的不是一个监控家人的工具，而是一个由用户自主授权、能够互相提供帮助、尽可能不依赖商业平台的开放式安全基础设施。
 
-> **当前 Android 源码测试版：0.9.30-crosswan-rtc-signaling（versionCode 65，Pilot V4）。** 在保留 0.9.29 全局轻量界面调整的基础上，允许本次已授权远程协助的 WebRTC SDP/ICE 信令和签名控制指令在局域网与 UDP 直连失败时经家庭私人中继传送；**视频帧仍不经过家庭中继**。跨移动网络的视频能否成功还取决于 ICE/NAT，当前仅有 STUN、没有 TURN，必须双机实测。详见 [0.9.30 更新说明](RELEASE_NOTES_0.9.30.md)。OpenWrt 家庭中继仍是 **0.3.5**。
+- **公益与开源：** 基础守护能力以公益开源为方向，让用户可以自行运行、审查和改进软件。
+- **互助而非单向监控：** 同一个 Android 应用即可作为求助者或帮助者；每段关系的权限独立设置，可以双向互助。
+- **自主部署：** 不强制注册中央账号，不以官方云服务器为必要依赖。家庭路由器、自有电脑或服务器可以承担私人通信中继。
+- **隐私优先：** 位置、轨迹、健康数据和屏幕协助应遵循明确同意、最小授权、可撤销原则；没有默认开启的隐蔽追踪。
+- **持续可拓展：** 将通信协议、业务逻辑和设备适配解耦，逐步支持更多手机、手表、家庭节点及社区维护的适配器。
 
-> **当前 Android 源码测试版：0.9.29-ui-hierarchy（versionCode 64，Pilot V4）。** 重整求助、记录、穿戴与设置导航，收起冗长操作说明，保留签名回执和安全确认；远程控制页增加双移动数据连接失败提示。**本版没有更改 WebRTC 或核心通信，跨网黑屏尚未修复**。详见 [0.9.29 更新说明](RELEASE_NOTES_0.9.29.md)。OpenWrt 家庭中继最新为 **0.3.5**。
+### 2. 当前已经实现什么？
 
-> **当前本地源码测试版：0.9.16-public-invite-pilot（versionCode 51，2026-11-04）。** 新增通过共同公共 Nostr 节点交换加密签名握手的远程首次邀请：分享一次性深度链接、接受邀请、人工核对 8 位安全码、最终签名收发回执；无需双方加入同一家庭中继。公共节点仍不承载 SOS 或 GPS 内容。必须经过 Android 10/17 双机移动数据真机验证。详见 [0.9.16 说明](RELEASE_NOTES_0.9.16.md)。
+以下是当前源码中已有的能力。**已实现不等于经过真实环境充分验证，也不等于正式稳定版。** 测试范围见下一节。
 
-> **当前本地源码测试版：0.9.15-one-round-lan-pairing（versionCode 50，2026-11-04）。** 局域网配对改为邀请、对方同意、双方核对 8 位安全码的简化流程；剩余签名消息交换自动执行。扫码手动绑定备用入口仍保留原有四帧协议。尚未实现远程首次建立互助关系；详见 [0.9.15 改动说明](RELEASE_NOTES_0.9.15.md)。
+| 功能模块 | 已实现能力 | 当前边界 |
+| --- | --- | --- |
+| 身份、绑定与授权 | 设备身份和公钥指纹；二维码、局域网及远端邀请；同家庭节点发现；明确接受邀请、核对安全码；按关系、方向及能力授权或撤销 | 只有获授权的关系才能使用相应能力 |
+| SOS 与报平安 | 本地求助、报平安、签名事件、发送重试、回执、处理及关闭求助；多成员互助框架；系统电话或短信入口 | 设备回执不是人已读或救援到达的证明；尚不自动拨打电话或发送短信 |
+| 通信与连接恢复 | LAN 局域网、UDP 直连/P2P、私人 WSS 中继；Nostr 仅作可选发现与信令；失败回退、有界重试、断网恢复、部分 SOS/报平安事件暂存；连接记录和诊断 | 跨运营商、NAT、长时锁屏、低功耗仍需进一步验证 |
+| 家庭守护与设备状态 | 独立家人页面；按关系双向配置电量、充电状态、网络类型和最近状态；低电量提醒；手动开启的一小时可停止前台会话 | 默认不收发新守护数据；不自动开启全天候位置共享；约 30 秒尽力采样 |
+| 位置、轨迹与地图 | 单独授权位置及会话轨迹；位置精度、更新时间、距离；离线点位总览和轨迹图；可主动跳转外部地图；本人主动记录的轨迹本地加密保存，最多 7 天、2,000 点 | 无内置道路地图；接收的会话轨迹仅在内存中保留；GPS 与跨网传输仍待双机真测 |
+| 地点事件与安全提醒 | 到达/离开自定义地点、计划报平安超时提醒；原有失联提醒 | 提醒依赖当前有效数据及守护会话，并非全天候可靠电子围栏；失联不一定表示危险 |
+| 本地健康档案 | 加密保存健康资料、病史、就诊及用药记录；服药提醒、紧急医疗说明、附件导入；TXT/CSV/ZIP 导入导出及可选加密备份 | 未默认上传或共享医疗档案；普通导出文件可能是明文；不提供诊断 |
+| 智能穿戴 | BLE 扫描、部分标准 GATT 健康服务及本地历史记录，包括心率、血氧、血压、体温、体重等；支持手动数据导入 | 取决于设备是否开放标准服务；并非兼容所有品牌；非持续医疗监护 |
+| 授权远程协助 | 用户明确同意的 WebRTC 屏幕共享及会话控制、停止与撤销；签名控制消息；私人中继可辅助信令传输 | 仍依赖 WebRTC 媒体直连；无 TURN 媒体中继；跨网可能建立失败或黑屏；不支持隐蔽录屏 |
+| 自建家庭节点 | Python 私人中继，OpenWrt/LuCI 安装与管理界面；二维码入网、管理员审批、设备撤销/恢复/删除；TLS 指纹验证、设备白名单、流量限制及部分离线事件暂存 | OpenWrt 0.3.8 为当前源码版本；不自动暴露 WAN；家庭节点实地稳定性仍需验证 |
+| 易用性和诊断 | 简化界面、家人/健康档案/设置入口、系统主题颜色、桌面小组件、连接结果与断线记录 | 不同 Android 厂商后台限制、权限和系统主题仍需兼容性测试 |
 
-> **当前本地源码测试版：0.9.14-network-menu-lite（versionCode 49，2026-11-04）。** 设置「网络」分类直接展开家庭私人中继、公共节点与 P2P、后台保持连接，不再经过「网络连接」第三层；公共节点的诊断和换节点设置、家庭节点手动配置和离线暂存默认折叠。只调整页面布局，不改网络协议和已绑定身份。详见 [0.9.14 改动说明](RELEASE_NOTES_0.9.14.md)。
+#### 安全设计
 
-> **上一版：0.9.13-map-handoff-links（versionCode 48，2026-11-04）。** 求助主页在线家人定位记录后直接提供 Google 地图和国内地图入口；沿用各自 WGS84 参数和历史位置确认机制。详见 [0.9.13 改动说明](RELEASE_NOTES_0.9.13.md)。
+设备身份使用 Android Keystore、P-256 签名及公钥指纹校验。协议中包含签名、消息时效、重放防护与权限检查；选定的私密业务数据使用 ECDH/AES-GCM 保护，支持的本地敏感记录使用加密存储。公共 Nostr 不承担 SOS、位置、健康或远程协助业务数据转发。
 
-> **上一版：0.9.12-menu-offline-home（versionCode 47，2026-11-04）。** 设置一级分类、二级条目、网络三级子项使用不同层级样式；求助主页「未在线设备」入口提前到在线设备列表之前，按已绑定设备合并并显示最后验签时间。本次 Pilot V3 APK 已在云端编译，待用户双机实测。详见 [0.9.12 改动说明](RELEASE_NOTES_0.9.12.md)。
+用户可停止分享及撤销授权，但无法远程收回对方已经另行保存或截图的内容。不同通信通路的保护边界有所不同，不能据此宣称所有流量均端到端加密或所有元数据均不可见。
 
-> **上一版：0.9.11-relay-device-manager（versionCode 46，2026-11-04）。** 家庭中继扫码申请会带上手机自报昵称和型号；OpenWrt 插件 0.3.2 显示首次批准时间、支持路由器备注、取消授权并移入“已取消设备”列表及恢复授权。路由器明确拒绝已签名设备后，手机客户端显示“路由器端未绑定您”；每台私人节点可保存本机备注。随后 Pilot V3 已独立签名构建，但尚未真机验收。详见 [0.9.11 改动说明](RELEASE_NOTES_0.9.11.md)。
+### 3. 当前开发和测试状态
 
-> **上一版：0.9.10-simplified-ui（versionCode 45，2026-11-04）。** 设置首页缩为六类按需展开；穿戴首页只放测量、扫描与连接，心率预警、加密健康历史、标准蓝牙接口迁到设置；绑定页管理项折叠。采用轻量 Compose 原生控件，不增加 UI 库。详见 [0.9.10 改动说明](RELEASE_NOTES_0.9.10.md)。
+截至 **2026-12-25**，最新 Android 开发版为 **0.11.0-family-guard（versionCode 78）**，支持 Android 10（API 29）及以上的安装目标。
 
-> **上一版：0.9.9-nickname-map-lite（versionCode 44，2026-11-04）。** 昵称默认沿用手机系统名称（已手动改过的昵称保留），「连接家人和手机」直接进入绑定页，定位跳转分为 Google 和国内地图，并显式告知地图 WGS84 原始坐标。Android 10/17 双机现场验收仍待完成，**不可代替正式救援服务**。详见 [0.9.9 改动说明](RELEASE_NOTES_0.9.9.md)。
+| 验证项目 | 结果 |
+| --- | --- |
+| JVM 自动化回归 | **339 项通过，0 失败、0 错误、0 跳过**（App 165、核心引擎 70、模拟适配器 5、协议 99） |
+| Android 10 / API 29 模拟器 | 安装、冷启动、家人页面、无定位限时会话的服务启动和停止通过 |
+| Android 16 / API 36 模拟器 | 同上；另验证拒绝通知权限时启动不崩溃 |
+| Android 17 真机与新版双手机互助 | 待验证 |
+| 跨运营商实时状态、移动轨迹、长时锁屏、72 小时运行和耗电 | 待验证 |
+| OpenWrt 0.3.8 家庭节点实地运行 | 待验证 |
 
-> **上一版：0.9.8-public-p2p-lite（versionCode 43，2026-11-02）。** 基于 0.9.7 完整源码，重整「公共节点与 P2P」诊断界面、家人连接与权限分类，新增三个轻量桌面组件。针对旧测试签名遗失，新增可与旧版并存的 `newPilot` 独立包名 `io.github.tigaotg.openkinguard.debug.newpilot`。通过 29 项单元测试和 APK 签名验证。详见 [0.9.8 发布说明](RELEASE_NOTES_0.9.8.md)。
+- [最新版本更新说明](RELEASE_NOTES_0.11.0.md)
+- [GitHub Actions 构建与模拟器验证记录](https://github.com/tigaotg/openkinguard-build/actions/runs/51773631043)
+- [独立测试 APK 构建产物（如仍在保留期）](https://github.com/tigaotg/openkinguard-build/actions/runs/51773631043/artifacts/17843063948)
+- 该次 CI 验证的源码提交：[`5e5f5d5`](https://github.com/tigaotg/openkinguard-build/commit/5e5f5d54b225f41d59c71c466fe62b06953e7b0d)。
 
-> **代码目录：** 根目录是 Android 客户端；[`relay/`](relay/) 是通用 Python 中继；[`openwrt-family-relay/`](openwrt-family-relay/) 是 **OpenWrt 家庭中继插件 0.3.2**（含 LuCI 管理界面、扫码审批、撤销/恢复授权和安装脚本）。Android 客户端采用 GPLv3，OpenWrt 家庭中继插件采用 AGPLv3。两部分都提供源码；项目不包含任何用户真实私钥、签名文件或手机绑定资料。
+测试 APK 采用独立包名及一次性测试签名，不能视为旧 Pilot V4 或其他测试包的同签名升级；并存安装时先停止旧版本后台服务，以免端口冲突。
 
-> **安装提示：** 0.9.8 起的 `newPilot` 需安装独立测试 APK。用户已备份的 PKCS12 发布测试密钥**不会上传 GitHub**；若自己编译，必须在本地恢复 `private-signing/openkinguard-new-pilot-v1.p12` 并通过环境变量 `OKG_NEW_PILOT_SIGNING_PASSWORD` 提供密码，才能执行 `./gradlew :app:assembleNewPilot`。克隆源码本身不能无损签出与已安装 APK 相同证书的升级包。
+### 4. 预期最终实现什么？
 
-> **0.9.10 签名注意：** 原 `newPilot` 的签名密码已经遗失，新建的独立 `pilotV2` 测试包名为 `io.github.tigaotg.openkinguard.debug.pilotv2`，不会覆盖或迁移旧测试版身份、配对和历史。用户单独保存签名密钥 `openkinguard-new-pilot-v2.p12`，构建时只在本机用环境变量 `OKG_PILOT_V2_SIGNING_PASSWORD` 提供密码：`./gradlew :app:assemblePilotV2`。密码、签名文件不进 Git。
+以下是发展路线，而非已经交付的功能或承诺发布日期；具体设计可根据真机测试及用户反馈调整。
 
-> **0.9.5 QR Pilot 独立测试 APK（2026-11-01）：** 用户选择方案 B，新建构建类型 `qrPilot`，包名 `io.github.tigaotg.openkinguard.debug.qrpilot`，专用测试签名。它可与 0.9.4 `healthpilot` 同时安装，不能继承旧版的 Android Keystore 身份、配对关系或历史记录。构建命令：`./gradlew :app:assembleQrPilot`。新的签名私钥不包含在源码 ZIP 中，应使用单独的 AES-256 加密备份，后续要保留同一签名才能覆盖升级 `qrPilot`。完成 Android 37.0 / Gradle 9.5 / JDK 17 编译、Android v2 签名验证及 23 项 Android 单元测试；公网二维码审批的双手机真机联调仍待进行。
+| 方向 | 目标 |
+| --- | --- |
+| 可靠紧急求助 | 更稳定的 SOS、多人协作、消息确认与失败处理，并探索明确授权和系统允许条件下的电话、短信等备用求助方式 |
+| 稳定低功耗连接 | 优化 IPv4/IPv6、跨运营商及 NAT 环境通信、网络切换、熄屏和系统后台恢复；完成长期在线、72 小时和耗电实测 |
+| 日常亲友守护 | 在双方自主授权的前提下完善实时位置、行程历史、地图道路底图、移动状态、地点提醒、报平安及灵活的共享期限 |
+| 健康与穿戴 | 完善本地健康资料和备份；逐步适配更多标准及品牌手表、手环和健康设备，提升数据质量与可选风险提醒；不代替医疗诊断 |
+| 远程互助 | 提升不同网络及机型下远程协助的稳定性、清晰度、会话恢复及易用性，始终保留用户可见的明确授权与停止能力 |
+| 去中心化家庭网络 | 让家庭能够自行部署 OpenWrt 路由器、电脑或服务器节点；探索低成本 ESP32 级专用硬件节点（实验方向，尚非可用生产设备） |
+| 跨版本兼容 | 持续验证 Android 10–17 及后续版本、不同品牌系统和旧设备；改进权限引导、无障碍、国行及国际设备兼容性 |
+| 开放生态与长期维护 | 稳定的签名发布、安装升级、备份迁移、双语文档、标准化接口、外部设备适配器及社区贡献机制 |
 
-> **0.9.5 扫码家庭中继开发内容（2026-11-01；versionCode 40）。** 新增“私人中继 → 扫描家庭节点二维码”入口，扫码核对路由器 SPKI 节点指纹，使用原 Android Keystore 设备身份对一次性令牌及节点挑战签名；等待路由器管理员批准后自动保存 WSS 节点并启用连接。配套 OpenWrt 中继 0.3.0 提供一次性邀请（5分钟）、待批准队列、批准/拒绝、UCI 持久白名单以及显式 IPv6 WAN 专用端口开关。**已生成独立 qrPilot 签名测试 APK；尚未完成两台手机和真实公网测试。** 详见 `docs/OPENKINGUARD_0.9.5_扫码私人中继_2026-11-01.txt`。
+完整需求和技术设计请参阅 [需求文档](docs/requirements/) 和 [开发文档](docs/)。
 
-> **最新实验版：0.9.3-s5-direct-udp-pilot（2026-11-01；versionCode 38）。** 在保留 0.9.2 UI 和桌面小组件的基础上，新增用户主动启动的持续 UDP 端口、在同一端口上的 STUN 映射发现、已配对身份的 Nostr 加密候选交换、ECDH/AES-GCM 保护的 UDP PING / SOS / 报平安 / 定位与双向签名回执验证。优先局域网，再直连，最后用户自选私人中继；免费公共 Nostr 节点绝不转发业务帧。**这是尚未经过双机跨运营商验证的 ICE 启发型实验链路，不是完整 ICE 或救命报警能力。** 详情见 docs/OPENKINGUARD_0.9.3_S5_公网UDP直连试验_2026-11-01.txt。
+### 5. 源码结构
 
-> **最新研发版：0.9.2-widgets-back-theme（2026-11-01；versionCode 37）。** 修复底部三栏主题联动；返回键按页面历史退回、首页双击退出；新增“家人在线状态 + 测试 SOS / 我已安全”及较小的双按钮快捷小组件，设置中可请求添加到桌面。小组件仅显示最近**验签**结果及检查时间，停用监听或状态过期显示待验证，SOS/报平安按钮进入 APP 二次确认。仅供演练，不是实时医疗监护。文档见 `docs/OPENKINGUARD_0.9.2_底部主题返回键桌面组件_2026-11-01.txt`。
-
-> **最新独立研发版：0.9.1-settings-themes（2026-11-01；versionCode 36）。** 设置首页现为可搜索的分类目录；日常自检、公网节点、地图、后台、通知、病历等点击后在独立页面展示，不再一次性展开。新增“主题与外观”：五种内置主题，支持社区纯 JSON 主题导入/导出、作者及许可署名、安全校验与持久选择。无需手表或第二台手机即可测试界面。本版本继续使用 0.9.0 `healthPilot` 独立包名及其专属测试证书，允许在已安装 0.9.0 的手机上覆盖升级，不等于早期 `healthPreview` / S1 APK 的升级。**跨网直连及后台紧急监护仍未完成**。详见 `docs/OPENKINGUARD_0.9.1_设置与主题更新_2026-11-01.txt` 和 `docs/THEME_CONTRIBUTION_V1_2026-11-01.md`。
-
-> **最新独立研发版：0.9.0-heart-pilot（2026-11-01；versionCode 35）。** 基于 0.8.0 的设备版继续开发：新增默认关闭的前台持续心率阈值判断、无真实测量不触发/数据超时停用/断连清零、独立本机通知通道与手动通知测试；BLE 扫描结果支持用户本地备注（只保存带本机随机盐的设备索引，不明文存储 MAC）。标准数据来源仅 `0x2A37`，华为 Band 8 的 FE86 私有接口仍未打通。**不是后台医疗监护，不会自动发送家属 SOS，跨移动网络 P2P 仍不可用。** 为避免覆盖旧安装，单独新包 `io.github.tigaotg.openkinguard.debug.healthpilot`，必须使用新的独立研发证书签名，不得冒充 0.8.0 同签名升级。测试细则见 `docs/S6_HEART_RATE_PILOT_2026-11-01.md`。
-
-> **独立健康设备测试 APK（2026-10-31）：** 现在提供 `healthPreview` 构建类型，安装包名 `io.github.tigaotg.openkinguard.debug.healthpreview`，显示名称为「OpenKinGuard 设备测试版」，可和此前 `s1diagnostic` 应用并存，不会覆盖原应用或迁移原配对记录。构建命令 `./gradlew :app:assembleHealthPreview`；与诊断版一样必须事先恢复固定的 `private-signing/openkinguard-s1-diagnostic-debug.keystore`，私钥不会打入源码 ZIP。见 `docs/S6_STANDALONE_HEALTH_PREVIEW_2026-10-31.md`。
-
-> **当前开发版：0.7.0-health-ble-devices / versionCode 31。** 底部新增「设备」主栏目，与「求助」「设置」并列。新增由用户启动的 BLE 扫描、Android10/11 与 Android12+ 不同蓝牙权限请求、GATT 连接/服务发现/通知订阅、真实测量数据显示与会话 CSV 导出；解析心率、脉率/血氧、血压、体温、体重等五种蓝牙标准服务，另有纯 Kotlin 解析单元测试。**尚未完成真机健康设备兼容验证、后台监测、健康阈值预警、家属授权远传；S5公网 P2P 通道仍未实现。** 原签名私钥未随源码 ZIP 保存，不能未经确认就制作需要卸载旧版的新签名覆盖包。详见 `docs/S6_BLE_HEALTH_DEVICES_2026-10-31.md`。
-
-> **上一版本：0.6.4-stun-inline-results / versionCode 30。** 在“设置 → 公网通信”点击“检测本机外网IP、UDP端口和NAT”，检测中、成功结果或错误现直接显示在此按钮下方的结果框内，重新检测会覆盖旧结果；旋转屏幕时保留当前结果，不再把 STUN 结果仅显示到守护首页。保留现有的操作结果记录、公共节点配置和设备配对数据。**这只是诊断显示位置修复，尚未完成跨移动网络 P2P 通信，不可用于现实急救。** 详见 `docs/S5_STUN_INLINE_RESULTS_2026-10-31.md`。
-
-> **上一版本：0.6.3-nostr-tag-fix / versionCode 29。** 根据用户 Android 17 真机截图定位到 S2NostrWire 错误地将 NIP-40 `expiration` 时间戳放进 JSON 数字标签，导致 `relay.nostr.net`、`relay.nostr.info`、`relay.kizuna-miki.com` 报 `invalid: tag val was not a string`。此版改为十进制字符串、强制所有 NIP-01 标签元素均为字符串并拒绝已过期事件，新增 JVM 回归测试；把真机 HTTP 403 的 `wirednet.jp` 从默认列表移至手选旧组合，仅迁移历史内置列表，保留自定义地址。设置页面长错误信息改为按需展开。**尚未完成用户手机 WSS/公网互通实测，S5跨网直连仍未实现。** 详见 `docs/S5_NOSTR_TAG_FIX_2026-10-31.md`。
-
-> **上一版本：0.6.2-s5-direct-only-diagnostic / versionCode 28。** 已把公共 Nostr 通路收紧为**仅身份信令**：删除旧版公共中继的业务请求与回包路径，即使公共节点显示连接成功，SOS、GPS和报平安也不会经过公共 Nostr 转发。设置新增本机 STUN UDP 探测，报告外部 IP / 端口、不同目标下映射是否一致以及失败原因；STUN只做一次性诊断、不含求助和位置数据。现有局域网 TCP 签名路径和单独选择的私人中继保持可用。**尚未实现把真实 STUN 候选地址经 Nostr 交换、NAT 打洞、持续直连、可靠跨网业务、失联后的10秒/5秒自动重试；只有公网信令与一次性地址自检，不能用于现实急救。** 见 `docs/S5_STUN_DIAGNOSTIC_2026-10-31.md`。
-
-> **S5 完整目标（开发中）：** 用户要求公共 Nostr 节点只作为已配对设备之间的 IP / ICE 候选信息交换站，默认失联后每10秒重试一次协商（可选5秒）；SOS、GPS等重要信息只通过已验证的直接 P2P 通道发送，不能经公共节点转发业务帧。还需要持续UDP socket、加密候选协商、打洞探测、直接数据通道、身份验签与回执。双 CGNAT 不可穿透时必须明确报告未送达。详见 `docs/S5_P2P_ONLY_RENDEZVOUS_2026-10-31.md`。
-
-> **上一版本：0.6.1-wan-gps-diagnostics / versionCode 27。** 用户实际双机测试：同一局域网互通，但一台改用移动数据时断联，定位较模糊。该版对每个公共节点核实 Nostr 收件订阅完成（`EOSE`）及本机身份公告已被接受（`OK`），显示拒收/鉴权/超时；Wi-Fi 与移动数据切换时主动重连。定位不再因粗略缓存或第一条网络位置提前停止等待 GPS，界面标明定位来源和精度警告。**0.6.1仍通过公共中继传输业务（虽端到端加密），已被0.6.2关闭以落实S5要求。** 详见 `docs/S4_WAN_GPS_DIAGNOSTICS_2026-10-31.md`。
-
-> **上一版本：0.6.0-guard-readiness / versionCode 26。** 在 0.5.4 公共节点与双向绑定基础上，一次性加入首次使用6步向导、默认简洁守护首页、系统就绪报告与本机TXT导出、可调失联阈值、本机电量诊断、已绑定设备连通性检查、Android 10 配对数据缓存与写盘节流。保留旧配对、历史、原签名密钥和所有用户自定义公网节点。**双机公网验证仍待完成，不能视为真正救援保障。** 详见 `docs/S4_INTEGRATED_GUARD_2026-10-31.md`。
-
-> **上一版本：0.5.4-mainland-relay-candidates / versionCode 25。** 将 0.5.3 原有两个节点替换为中国大陆云探针 HTTPS 抽检较好的三个默认候选 `relay.nostr.net`、`relay.nostr.info`、`relay.nostr.wirednet.jp`，设置另有 `relay.kizuna-miki.com` 备用组合，仍最多同时连接3个。仅在原值完全等于旧内置组合时迁移，保留用户自定义地址；原设备配对和签名不变。**HTTPS 测通不等于 WSS 通信成功，两手机仍未公网实测，不可用于真实急救。** 详见 `docs/S2_MAINLAND_RELAY_CANDIDATES_2026-10-31.md`。
-
-> **上一版本：0.5.3-public-nostr-preview / versionCode 24。** 设置中新增可主动启用的免费 Nostr 公共节点通信：每台手机使用单独的 Nostr 传输身份，并以原有 QR 配对公钥进行身份认证；公开转发的所有业务帧均端到端加密，原私人中继仍保留。**尚未完成两台 Android 手机公网实测，绝不可用于真实急救。** 详见 `docs/S2_PUBLIC_NOSTR_PREVIEW_2026-10-31.md`。
-
-> **上一版本：0.5.2-home-ux / versionCode 23。** 首页按**设备公钥指纹**合并双向角色，每台手机仅一张卡片；默认只展开近期验签在线设备，离线设备收进可展开栏。按钮改成明白易懂的名称，显示最近定位的相对采集时间和本次请求时间；设置新增不外传的本机 GPS/网络定位自检与操作说明。针对荣耀7X等 Android 10 老机型，改为进程内共享已解密历史快照，持久状态仍按原方式原子加密写盘，避免每次 UI 刷新都调用 Android Keystore。保留 0.5.1 多中继与短期离线测试通知，不改变 129 项权威需求。**未进行用户两机实测，不是可靠救援系统。** 详见 `docs/S3_HOME_UI_GPS_2026-10-31.md`。
-
-> **上一版本：0.5.1-relay-resilience / versionCode 22。** 在 0.5.0 单 WSS 自建公网中继基础上加入最多三个并行自建中继连接、跨节点顺序尝试，以及服务端5分钟上限、仅 RAM 的测试 SOS / 报平安临时队列。离线暂存需要另行显式开启，默认关闭；队列中的通知未经设备签名确认绝不显示为已送达。不会排队 GPS 定位请求，不替代 Android 后台保活。Android 10/17 跨公网真机仍未测试，详见 `docs/S2_RELAY_RESILIENCE_2026-10-31.md`。
-
-> **上一版本：0.5.0-public-relay / versionCode 21。** 首次加入可选的 WSS 公网中继、AndroidKeyStore 挑战签名与 Python 服务。当前版本保持兼容与局域网优先；普通 SOS 等元数据暂未端到端加密、仅 GPS 坐标有既有单次加密，仍不可用于真实急救。历史设计见 `docs/S2_PUBLIC_RELAY_2026-10-31.md`。129项权威需求文件未改动。
-
-> **历史版本：0.4.5 / versionCode 20。** 在 0.4.4 的第三方地图定位基础上增加「安全区域」前台演练：救助者可以为已绑定设备使用**最新验签位置**设置本机安全区域中心、半径，只有后来主动获得两次足够精确、相隔足够时间的新坐标一致时，才判定离开/返回；主页显示最后判断结果，并将变化写入 AES-GCM 历史、尝试本机高优先级通知。**不是系统后台电子围栏，不会自动持续追踪，也不等于第025项完整要求已完成**；须待被帮助者独立授权电子围栏、后台低功耗定位和跨网可靠通知完成后才能算完整功能。详见 `docs/S3_LOCAL_SAFETY_ZONE_2026-10-31.md`；旧阶段文档和全部既有功能保留。**仍需 Android 10/17 真机复测，不可用于真实急救。**
-
-> **随后真机复测更新（2026-10-30）**：用户报告 S1 0.1.1 Android 10 / 17 双机自动发现、公钥关系认证、双向授权与双向测试 SOS 实际接收均成功；退出 App 重进后认证仍正常。这只证明同一局域网、App 前台的测试链路。后台保活、断网恢复、跨网络中继及真实救援仍未完成。当前安装的 `s1diagnostic` APK 签名已固定并独立加密备份，恢复说明见 `docs/SIGNING_KEY_RECOVERY_2026-10-30.md`。
-
-OpenKinGuard 是一个计划面向 Android 的公益开源互助守护项目。**用户不是固定的“老人端”或“家属端”**：同一个 APK 允许一个人同时帮助多人、也被多人帮助。每条帮助关系有明确方向和独立授权；互惠关系需分别同意。
-
-## 需求基准，不得擅自修改
-
-- 权威需求：`docs/requirements/OpenKinGuard_统一客户端_129项需求与架构审查总册_2026-10-29.txt`；001—129 共129项，原样复制留档。
-- 该文档 SHA-256：`42ddb0fa3be4f84f0efa1272614cba64791d7e148e67d5e6b521af5eeb910461`，可用于未来对话核对未被修改。
-- 历史《128项优先级》只保留为参考；第129项是厂商官方“查找手机”快捷入口。
-- 本仓库已实现 **S0 基础、S1 的签名绑定与局域网演练、S2 的基础自建 WSS 实时中继与部分后台连接尝试、S3 的一部分授权式前台 GPS 查询**；S2 的公网实测、可靠离线投递、自动 P2P 穿透、短信电话冗余、S3 后台低功耗定位和其余 S1—S7 目标仍未完成，不能将未实现的129项需求显示为已完成。
-- 正式包名暂定 `io.github.tigaotg.openkinguard`，S0 实验包名 `io.github.tigaotg.openkinguard.debug`。
-
-## 当前 S0 实现范围
-
-- 一个 Android APK 的 Compose 最小界面，包含“我发出的求助”和“我收到的求助”两个对等入口。
-- 纯 Kotlin `DecisionEngine.evaluate(state, event, rules, clock)`，没有 Android、蓝牙、GPS、网络、SQLite、电话或短信依赖。
-- 有向、可撤销的帮助关系与权限；本地模拟 SOS、心率可信性/持续性判断、幂等事件、单人接手、明确人工结案。
-- 标准数据端口及 Mock 适配器，统一的 `MessageId` / `EventId` / `AttemptId` / 双时钟 / Outbox 数据模型。
-- 单元测试、实验包构建入口、第三方功能研究和安全边界文档。
-
-**此处是 S0 历史基线，不代表当前 S3 状态**：S0 当时尚未实现真正的网络握手、加密持久化记录、网络重试、通知、GPS、BLE、24小时后台服务、收费短信/电话等。后续阶段逐步实现了部分功能；不能把 S0 的旧清单理解为当前版本功能表。
-
-### S1-01 身份安全增量（2026-10-30）
-
-- 新增 `:security:protocol`：ECDSA P-256 / SHA-256 消息签名、验签、确定性字段编码、消息大小限制，以及64序号滑动防重放窗口；**8项新的JVM测试通过**。
-- Android 客户端新增手动触发的 Android Keystore 本机密钥生成/读取和签名自检入口；私钥不可直接导出，公钥 SHA-256 指纹用于以后人工核验。
-- 原有S0模拟 SOS/帮助关系界面及纯核心状态机保留；21项S0测试重新运行通过。
-- 新的 **S1实验APK**：`io.github.tigaotg.openkinguard.debug.s1` / `0.0.2-s1-identity`。可与旧版 S0 APK 并存，避免不同临时调试签名发生升级冲突。
-- S1-01 已由用户反馈 Android 10 / Android 17 双机指纹在 App 关闭后不变；此结果限于本机身份持久化。
-- **仍未实现：** 签名消息网络发送与接收、重放窗口的持久化、远端授权撤销。签名代码存在不等于可信绑定已经完成。
-
-### S1-02 离线扫码配对实验（2026-10-30）
-
-- 同一 APK 内两种平等角色：需要帮助者主动出示邀请、帮助者扫码。单方向关系经过四步签名二维码：邀请 → 回应 → 授权 → 确认回执。
-- 每步签名与前一步摘要绑定；公钥指纹、会话 ID、关系 ID、时间窗口和两项初始最低权限均验证；二维码有效期 10 分钟。
-- 3 次人工同意复核；Android `AtomicFile` 保存已经绑定的公钥与有向关系；本机可手动撤销，不能与远端自动同步。未申请网络、短信、电话或定位权限。
-- 使用官方 Maven 二进制依赖 ZXing Core 与 JourneyApps 扫码界面，不复制其源码；摄像头仅扫码时使用。
-- S1-02 调试包版本为 `0.0.3-s1-pairing`，同一 S1 包名和调试签名证书可覆盖安装并保留身份密钥。
-- 安全协议测试新增8项；此前S0 21项、S1-01 8项仍通过。**用户于2026-10-30报告已在 Android 10 / 17 双机完成四轮扫码、双向独立帮助关系、关闭 App 后关系和公钥指纹保持。**
-
-详见 `docs/S1_PAIRING_TEST_2026-10-30.md`。扫码配对只记录**本机初步可信关系**；未来真正远程救援前还需完善授权同步与可靠网络机制。
-
-### S1-03-01 前台 LAN 测试（2026-10-30）
-
-- 在已绑定的两台手机上手动开启前台 TCP 监听（端口 `38671`），Activity 进入后台时停止；显示本地 IPv4，发送方手动输入对方 IPv4 并选择现有有向帮助关系。
-- 本机签名测试请求，对端通过配对保存的公钥验证签名、主体与关系ID，先将重放窗口及测试收件写入 Android `AtomicFile`，然后签名并返回 ACK；发方只有核验签名 ACK 且对应原消息 ID 才显示成功。
-- 测试报文只包含关系ID、UUID与签名，不含心率、GPS、实际求救内容；严格拒绝未授权、已撤销或错误设备，**未实现自动联网、后台监听、P2P 穿透、公共中继或真实 SOS**。
-- Android manifest 新增标准 `INTERNET` 权限；当前 targetSdk36，未引入 Google 服务或新的第三方二进制库。
-- S1 包更新为 `0.0.4-s1-lan-test`，包名、签名密钥保持原样，以便在两台已配对手机直接覆盖升级。
-- 新增 7 个局域网封包/签名/重放协议单元测试，**本阶段真机 LAN 实测仍待完成**。
-
-安装与安全边界见 `docs/S1_LAN_TEST_2026-10-30.md`。
-
-### S1 一体化演练版（2026-10-30）
-
-本版为 `0.1.0-s1-integrated`，versionCode 5；沿用 S1-01/02/03 的应用包名与调试签名，可覆盖安装保留扫码固定公钥。新增 Android NsdManager DNS-SD/mDNS 前台服务广告与发现（支持旧版 Android 的 Wi-Fi multicast lock），自动发送仅含关系 ID 的已签名探测消息，收到绑定公钥验证成功的 ACK 后才标为“认证在线”，不需要用户手工输入 IP。
-
-更新：`0.1.1-s1-diagnostics` / versionCode 6 将主界面精简为守护主页和独立设备绑定页，移除 S0 假想关系/模拟按钮和过时的 S1-03 手动 IPv4 测试页面及代码。补充接收端认证拒绝原因、主动探测超时/验签错误、NSD解析错误的本地诊断面板；发现的节点还须排除本机局域网地址。该版正在针对用户报告的“发现1、认证0”现象补证据，仍未有两机成功认证的真机证据。
-
-**签名与更新告警**：早期 S1 APK 的调试签名证书为 `f72b2bbd0e7a7afe5e598b9ab6b0a740a6d114de039903573b89d5d87f38d6bb`，但相应私钥未随源代码保存，当前环境无法恢复。为避免要求用户卸载旧版、丢失 Android Keystore 身份与帮助关系，0.1.1 暂使用独立诊断包名 `io.github.tigaotg.openkinguard.debug.s1diagnostic`，与旧版并存，**需另做一组四轮扫码测试关系**。绝不以本版直接覆盖原 S1。正式应用今后必须建立持久、离线备份的发布签名密钥后才进入可升级分发。
-
-双机局域网 **仅测试** SOS：本人确认创建 → 本机 AES-GCM 加密事件日志 → 有限次数前台紧凑报文发送 → 对端验签、权限、反重放并将事件持久化 → 返回已签名设备收件回执 → 帮助者申请接手 → 本人设备按首次有效申请决定接手并回签确认 → 本人手动结束并尝试同步。所有跨设备签名事件由可撤销的有向关系隔离；没有真实运营商短信/自动拨号、互联网中继、后台保活、真实心率/定位采集。签名 ACK 不表示人类已读。
-
-本机加入简易按钮界面、手动电话/SMS入口（系统确认）、通知授权、高优先级本机演练通知、7/30/90 天 AES-GCM 加密演练历史、弱网紧凑报文与最多 6 次自动前台重试；本机关闭或系统强停后不保证继续发送。详情见 `docs/S1_INTEGRATED_TEST_2026-10-30.md`。S1 的 Android10/17 实测、TalkBack 细节、复杂网络兼容仍待用户验证；不能据此宣称 129 项全部完成。
-
-### S3 GPS 定位初步接入（2026-10-31）
-
-- 版本 `0.4.0-s3-encrypted-location` / versionCode 15，沿用现有诊断包名、调试签名和已绑定帮助关系；最低 Android 10。
-- 直接调用 Android `LocationManager`（GPS / 网络定位），支持 Android 12+ 用户只给予大致位置的选择；默认不申请定位权限，不要求 Google Play 服务。
-- 被帮助者对**每条**已绑定的救助关系分别手动授权或撤销；救助者只向已认证且处于同一局域网的对应设备发送**签名**定位请求；两端均需打开 App。
-- 精确坐标通过每次请求临时生成的 P-256 ECDH 密钥交换、HKDF-SHA256 和 AES-256-GCM 加密，并结合签名、对应请求 ID、时效检查与抗重放验证；普通局域网参与者不能直接读出传输中的坐标。
-- 可单次查看，也可在前台约每10秒重新请求；请求停止、切换页面或进入后台即停止循环。最新位置含经纬度、精度、时间，已收到的位置加密保存在本机，最多保留200条并按既定历史天数过期；可自行导出 GPX，导出的文件**不加密**。
-- 定位失败、未开启定位、对方未授权、无系统权限或对方不在前台均明确反馈；**不会把缓存过期位置或 (0,0) 伪装成真实实时定位**。
-- **尚未实现**后台连续 GPS 采集、跨互联网定位、中继、地图内嵌显示、独立紧急定位与断连后位置补传；GPS 也不能作为 SOS 发送的前置条件。此次无真机 GPS 验收。
-
-## 模块边界
-
-| 模块 | 责任 | 可以依赖 |
-|---|---|---|
-| `:core:model` | 数据、身份、关系、事件、时钟、出站消息契约 | Kotlin 标准库 |
-| `:core:contracts` | 心率、GPS、通信、存储、紧急动作端口 | `:core:model` |
-| `:core:engine` | 纯决策状态机 | 纯数据类型和端口类型，**无 Android** |
-| `:adapters:mock` | 模拟外部设备和无发送能力的输出 | 接口及模型 |
-| `:security:protocol` | 确定性签名与防重放基本算法（不持有用户私钥） | `:core:model` |
-| `:app` | 唯一 APK / UI / 组合根 | 上述模块 |
-
-后续 S1 `transport:lan`、S2 `orchestration`、S3 定位和多人协作、S4 BLE 等在有真实实现时才新增模块。任何厂商适配器不得直接调用应急通知动作，也不能自己判定“必须救援”。
-
-## 开发
-
-环境：Android Studio、JDK 17、Android SDK 37、Gradle 9.5、Kotlin 2.4.21、Android Gradle Plugin 9.3.1。`minSdk=29`，S0 `targetSdk=36`；正式发布前重新核对目标版本与政策。
+| 路径 | 职责 |
+| --- | --- |
+| [app/](app/) | Android 应用、界面与系统服务 |
+| [core/model/](core/model/)、[core/contracts/](core/contracts/) | 公共数据模型和接口契约 |
+| [core/engine/](core/engine/) | 核心业务逻辑 |
+| [adapters/mock/](adapters/mock/) | 模拟设备与测试适配器 |
+| [security/protocol/](security/protocol/) | 签名、安全协议和消息校验 |
+| [relay/](relay/) | 自托管通信中继 |
+| [openwrt-family-relay/](openwrt-family-relay/) | OpenWrt 家庭中继与 LuCI 管理 |
+| [.github/workflows/](.github/workflows/) | 云端构建、回归及模拟器验证 |
+| [docs/](docs/) | 需求、技术设计和验证说明 |
+
+### 6. 构建、参与和使用
+
+使用 Git 克隆仓库，在具备 JDK 17 和项目 Gradle 配置所要求的 Android SDK 的开发环境中运行：
 
 ```bash
-./gradlew :core:engine:test :adapters:mock:test :security:protocol:test
-./gradlew :app:assembleDebug
+git clone https://github.com/tigaotg/openkinguard-build.git
+cd openkinguard-build
+./gradlew :core:engine:test :adapters:mock:test :security:protocol:test :app:testDebugUnitTest
 ```
 
-安装实验包：`app/build/outputs/apk/debug/app-debug.apk`。开发、演练用 debug 签名，不得将其当作生产签名。S0/S1-01/S1-02 的关键测试已由用户报告通过；**S1-03 的真正双机局域网签名传输仍待验收**。Android Gradle Plugin 9.3.1 增量 DEX 可能产生重复 R 类，遇到该问题可使用 `./gradlew :app:clean :app:assembleDebug --no-build-cache`。
+实际 APK 构建、测试签名和模拟器配置请参考 [GitHub Actions](.github/workflows/)；本地构建需自行配置所需签名材料。OpenWrt 部署请参考 [安装与设计说明](openwrt-family-relay/README_安装与设计说明.txt)。
 
-## 真实世界安全边界
+欢迎提交 Issue、复现步骤、机型和系统版本、脱敏日志、接口建议及代码贡献。请勿公开私钥、真实定位轨迹、医疗档案或家庭成员敏感信息。参阅 [贡献指南](CONTRIBUTING.md)。
 
-1. 无有效心率数据 ≠ 心跳停止；恢复正常心率 ≠ 人工结案；本地命令 ≠ 网络已送达；帮助者点击接手 ≠ 对方设备确认。
-2. 必须在通讯接入前实现设备身份验证、抗重放、授权与撤权，不能因“端到端保密加密可选”而删除真实性检查。
-3. 不自动使用 SMS/电话/定位权限；所有需要收费的实测动作必须另行明确确认。
-4. Android 进程可能被系统限制或终止，不能承诺永远在线。
-5. 已有华为手环 8 的手动心率广播不能证明可全时无人值守监测；预计30—60秒有效采样目标需对具体设备真机测试。
-6. App 及技术说明不得作为专业医疗诊断或替代当地紧急救援电话使用。
+Android 项目采用 **GPL-3.0-only**；独立中继组件计划采用 AGPL-3.0-only，具体以相应许可证说明为准。第三方依赖继续遵循其各自许可证。参阅 [LICENSE](LICENSE) 和 [COPYING](COPYING)。
 
-详细验收、依赖与风险见 `docs/`。本 S0 没有推送 GitHub、没有配置中继节点或自动付费服务。
+**免责声明：** OpenKinGuard 目前是开发测试项目，不是经认证的医疗设备或专业应急救援系统。请勿作为唯一紧急联络、医疗监护或人身安全保障手段。
 
-## 许可证
+---
 
-App 计划使用 GNU GPLv3（详见 `LICENSE`）；独立中继服务采用 GNU AGPLv3（S0 尚未创建）。第三方依赖必须独立核对并保留其授权说明。欢迎社区贡献，但在合入前需要安全审查。
+## English
+
+### 1. What is OpenKinGuard?
+
+OpenKinGuard aims to help family members, friends, older adults and people who may need assistance reach someone they trust during emergencies, illness, unexpected loss of contact or difficulties using a device.
+
+The goal is not a tool for monitoring people without their consent, but an open, user-controlled safety infrastructure for mutual assistance, with as little dependence on commercial platforms as possible.
+
+- **Public-interest and open source:** Keep the foundation open for users to run, inspect and improve.
+- **Mutual assistance rather than one-way surveillance:** The same Android app can be used both to request and provide help; permissions are set independently for each relationship and direction.
+- **Self-hosting:** No mandatory central account or official cloud server. A family router, personal computer or server can serve as a private communications relay.
+- **Privacy first:** Location, journeys, health records and screen assistance require explicit consent, least-privilege access and revocation. Covert tracking is not enabled by default.
+- **Extensibility:** Separate communications protocols, application logic and device adapters to support more phones, wearables, household nodes and community-maintained integrations over time.
+
+### 2. What is implemented today?
+
+These capabilities exist in the current source code. **Implementation does not mean fully verified real-world reliability or production readiness.** See the next section for the actual test coverage.
+
+| Module | Implemented capabilities | Current limitations |
+| --- | --- | --- |
+| Identity, pairing and permissions | Device identity and public-key fingerprints; QR, LAN and remote invitations; discovery through the same family relay; explicit invitation acceptance and safety-code verification; per-relationship, directional permissions and revocation | Only authorized relationships can access the corresponding capabilities |
+| SOS and check-ins | Local SOS, check-ins, signed events, retries, acknowledgements, handling and closing requests; a mutual-assistance framework for multiple members; system phone/SMS entry points | A device receipt is not proof that a person has read a message or that help has arrived; no automatic calls or SMS |
+| Communications and recovery | LAN, direct UDP/P2P, private WSS relays; optional Nostr for discovery and signaling only; fallback, bounded retries, reconnect, temporary queuing of eligible SOS/check-in events; connection diagnostics and records | More testing is required across carriers, NAT, prolonged screen-off operation and low-power conditions |
+| Family care and device status | Dedicated family screen; per-relationship, bidirectional selection of battery, charging, network type and recent status; low-battery reminders; manually started, stoppable one-hour foreground sessions | New family data is neither sent nor received by default; no automatic all-day location sharing; best-effort sampling around every 30 seconds |
+| Location, journeys and maps | Separately authorized location and session tracks; accuracy, update age and distance; offline relative-position overview and track plots; optional external map launch; locally encrypted, voluntarily recorded personal tracks, capped at seven days and 2,000 points | No built-in road basemap; received session tracks are kept only in memory; GPS and cross-network transfer still require two-device field tests |
+| Place events and safety reminders | Arrival/departure events for custom places, missed scheduled check-in reminders and existing loss-of-contact reminders | Reminders depend on valid data and an active session; not a reliable always-on geofencing service; loss of contact does not necessarily mean danger |
+| Local health records | Encrypted health profile, history, visits and medication records; medication reminders, emergency medical information and attachment import; TXT/CSV/ZIP import/export and optional encrypted backups | No default upload or sharing of medical records; ordinary exports may be plaintext; no diagnosis |
+| Wearables | BLE scanning, selected standard GATT health services and local history, including heart rate, SpO2, blood pressure, temperature and weight; manual data import | Availability depends on the device's exposed services; not universal brand support or continuous medical monitoring |
+| Consent-based remote assistance | Explicitly approved WebRTC screen sharing and session controls, stop/revoke actions, signed control messages and private-relay-assisted signaling | Media requires WebRTC connectivity; no TURN media relay; cross-network sessions may fail or show a black screen; no covert screen capture |
+| Self-hosted household nodes | Private Python relay and OpenWrt/LuCI installation and management; QR enrollment, administrator approval, revoke/restore/delete devices; TLS fingerprint checks, allowlists, rate limits and temporary queuing of eligible offline events | OpenWrt 0.3.8 is the current source version; no automatic WAN exposure; real-world relay stability remains to be verified |
+| Usability and diagnostics | Simplified UI; family, health records and settings; system theme colors, home-screen widgets, connection outcomes and disconnection records | Manufacturer-specific background restrictions, permissions and system themes still need compatibility tests |
+
+#### Security approach
+
+Device identity uses Android Keystore, P-256 signatures and public-key fingerprint verification. Protocols include signatures, expiry, replay protection and permission checks; selected private payloads use ECDH/AES-GCM, and supported sensitive local records use encrypted storage. Public Nostr does not carry SOS, location, health or remote-assistance application payloads.
+
+Users can stop sharing and revoke permissions, but cannot remotely recover information already separately saved or captured by a recipient. Security boundaries vary by transport; the project does not claim that every packet is end-to-end encrypted or that all metadata is hidden.
+
+### 3. Development and test status
+
+As of **2026-12-25**, the latest Android development preview is **0.11.0-family-guard (versionCode 78)**, targeting installation on Android 10 (API 29) and newer.
+
+| Verification | Result |
+| --- | --- |
+| JVM automated regression | **339 passed; 0 failures, 0 errors, 0 skipped** (165 app, 70 core engine, 5 mock adapter, 99 protocol) |
+| Android 10 / API 29 emulator | Installation, cold start, family navigation and foreground-service start/stop for a timed session without location passed |
+| Android 16 / API 36 emulator | Same checks passed, plus startup without a crash when notification permission is denied |
+| Android 17 physical device and new-version two-phone assistance | Pending |
+| Cross-carrier live status, GPS tracks, prolonged screen-off operation, 72-hour endurance and power consumption | Pending |
+| OpenWrt 0.3.8 on a physical household node | Pending |
+
+- [Latest release notes](RELEASE_NOTES_0.11.0.md)
+- [GitHub Actions build and emulator validation](https://github.com/tigaotg/openkinguard-build/actions/runs/51773631043)
+- [Standalone test APK artifact (while retained)](https://github.com/tigaotg/openkinguard-build/actions/runs/51773631043/artifacts/17843063948)
+- Source commit validated by that CI run: [`5e5f5d5`](https://github.com/tigaotg/openkinguard-build/commit/5e5f5d54b225f41d59c71c466fe62b06953e7b0d).
+
+The standalone test APK uses a distinct package name and a one-off test signature. It is not a same-signature upgrade for older Pilot V4 or other test packages. If versions are installed alongside one another, stop the old background service before launching the new version to avoid port conflicts.
+
+### 4. What do we ultimately want to achieve?
+
+This is a development roadmap, not a list of delivered features or committed release dates. Designs may evolve based on physical-device testing and user feedback.
+
+| Area | Goal |
+| --- | --- |
+| Reliable emergency assistance | More robust SOS delivery, coordination among helpers, acknowledgement and failure handling; explore backup calls and SMS only with explicit authorization and operating-system support |
+| Stable, low-power connectivity | Improve IPv4/IPv6, cross-carrier and NAT connectivity, network switching, screen-off operation and background recovery; validate long-running connections, 72-hour endurance and battery consumption |
+| Everyday family care | Improve consensual live location, journey history, road basemaps, movement status, place reminders, check-ins and flexible sharing durations |
+| Health and wearables | Improve local records and backups; progressively integrate more standards, watch and band brands, and health devices; improve data quality and optional risk reminders without replacing medical diagnosis |
+| Remote assistance | Improve reliability, screen clarity, session recovery and usability across networks and devices, while maintaining visible consent and the ability to stop |
+| Decentralized family network | Allow families to deploy nodes on OpenWrt routers, computers and servers; explore low-cost ESP32-class dedicated hardware nodes (experimental, not production-ready) |
+| Version compatibility | Continuously validate Android 10–17 and later, manufacturer variants and older devices; improve permission guidance, accessibility and regional device compatibility |
+| Open ecosystem and maintenance | Stable release signing, upgrades, backup migration, bilingual documentation, standard interfaces, external device adapters and community contribution |
+
+See the [requirements](docs/requirements/) and [technical documentation](docs/) for detailed design and project scope.
+
+### 5. Source layout
+
+| Path | Responsibility |
+| --- | --- |
+| [app/](app/) | Android application, UI and system services |
+| [core/model/](core/model/), [core/contracts/](core/contracts/) | Shared data models and interfaces |
+| [core/engine/](core/engine/) | Core business logic |
+| [adapters/mock/](adapters/mock/) | Mock devices and test adapters |
+| [security/protocol/](security/protocol/) | Signatures, security protocols and message validation |
+| [relay/](relay/) | Self-hosted communications relay |
+| [openwrt-family-relay/](openwrt-family-relay/) | OpenWrt family relay and LuCI management |
+| [.github/workflows/](.github/workflows/) | Cloud builds, regression and emulator verification |
+| [docs/](docs/) | Requirements, technical design and validation |
+
+### 6. Building, contributing and using the project
+
+Clone the repository with Git and run the following in a development environment with JDK 17 and the Android SDK required by the project's Gradle configuration:
+
+```bash
+git clone https://github.com/tigaotg/openkinguard-build.git
+cd openkinguard-build
+./gradlew :core:engine:test :adapters:mock:test :security:protocol:test :app:testDebugUnitTest
+```
+
+See [GitHub Actions](.github/workflows/) for APK build, test signing and emulator configuration. Local builds require the applicable signing configuration. For OpenWrt deployment, see the [installation and design guide (Chinese)](openwrt-family-relay/README_安装与设计说明.txt).
+
+Issues, reproducible bug reports, device and OS compatibility feedback, sanitized logs, interface suggestions and code contributions are welcome. Please do not publish private keys, real location histories, medical records or sensitive information about family members. See [CONTRIBUTING.md](CONTRIBUTING.md).
+
+The Android project is licensed under **GPL-3.0-only**. The standalone relay is intended to use AGPL-3.0-only; refer to its applicable license notices. Third-party dependencies remain subject to their own licenses. See [LICENSE](LICENSE) and [COPYING](COPYING).
+
+**Disclaimer:** OpenKinGuard is currently a development and testing project, not a certified medical device or professional emergency-response service. Do not rely on it as the sole means of emergency communication, medical monitoring or personal safety.
+
+---
+
+### Development history / 开发历史
+
+Previous version notes remain in this repository and its Git history. / 旧版更新说明及原 README 均保留在仓库 Git 历史中。
+
+[Previous README / 历史 README](https://github.com/tigaotg/openkinguard-build/blob/827912e169e4c633a7fa1b36adfb226bb30641e3/README.md) · [0.11.0](RELEASE_NOTES_0.11.0.md) · [0.10.5](RELEASE_NOTES_0.10.5.md) · [0.10.0](RELEASE_NOTES_0.10.0.md)
