@@ -4,6 +4,10 @@
 
 **An open-source, public-interest, privacy-first platform for mutual family care and safety.**
 
+**[下载测试 APK / Download test APK](https://github.com/tigaotg/openkinguard-build/releases/download/v0.11.0-family-guard-test/OpenKinGuard-0.11.0-family-guard-test.apk)** · [发布页 / Release](https://github.com/tigaotg/openkinguard-build/releases/tag/v0.11.0-family-guard-test) · [SHA-256 校验 / Checksums](https://github.com/tigaotg/openkinguard-build/releases/download/v0.11.0-family-guard-test/SHA256SUMS.txt)
+
+> 开发测试版，不能作为正式稳定版使用。 / Development preview, not a production release.
+
 [中文](#中文) · [English](#english) · [Actions](https://github.com/tigaotg/openkinguard-build/actions) · [0.11.0 Release Notes](RELEASE_NOTES_0.11.0.md) · [License](LICENSE)
 
 | | |
@@ -68,7 +72,8 @@ OpenKinGuard（亲友守护）希望让家人、朋友、老年人和其他需�
 
 - [最新版本更新说明](RELEASE_NOTES_0.11.0.md)
 - [GitHub Actions 构建与模拟器验证记录](https://github.com/tigaotg/openkinguard-build/actions/runs/51773631043)
-- [独立测试 APK 构建产物（如仍在保留期）](https://github.com/tigaotg/openkinguard-build/actions/runs/51773631043/artifacts/17843063948)
+- [GitHub Releases 测试 APK（长期下载）](https://github.com/tigaotg/openkinguard-build/releases/download/v0.11.0-family-guard-test/OpenKinGuard-0.11.0-family-guard-test.apk) · [校验文件](https://github.com/tigaotg/openkinguard-build/releases/download/v0.11.0-family-guard-test/SHA256SUMS.txt)
+- [独立测试 APK 原始构建产物（如仍在保留期）](https://github.com/tigaotg/openkinguard-build/actions/runs/51773631043/artifacts/17843063948)
 - 该次 CI 验证的源码提交：[`5e5f5d5`](https://github.com/tigaotg/openkinguard-build/commit/5e5f5d54b225f41d59c71c466fe62b06953e7b0d)。
 
 测试 APK 采用独立包名及一次性测试签名，不能视为旧 Pilot V4 或其他测试包的同签名升级；并存安装时先停止旧版本后台服务，以免端口冲突。
@@ -177,7 +182,8 @@ As of **2026-12-25**, the latest Android development preview is **0.11.0-family-
 
 - [Latest release notes](RELEASE_NOTES_0.11.0.md)
 - [GitHub Actions build and emulator validation](https://github.com/tigaotg/openkinguard-build/actions/runs/51773631043)
-- [Standalone test APK artifact (while retained)](https://github.com/tigaotg/openkinguard-build/actions/runs/51773631043/artifacts/17843063948)
+- [GitHub Releases test APK (permanent release download)](https://github.com/tigaotg/openkinguard-build/releases/download/v0.11.0-family-guard-test/OpenKinGuard-0.11.0-family-guard-test.apk) · [Checksums](https://github.com/tigaotg/openkinguard-build/releases/download/v0.11.0-family-guard-test/SHA256SUMS.txt)
+- [Original standalone test APK artifact (while retained)](https://github.com/tigaotg/openkinguard-build/actions/runs/51773631043/artifacts/17843063948)
 - Source commit validated by that CI run: [`5e5f5d5`](https://github.com/tigaotg/openkinguard-build/commit/5e5f5d54b225f41d59c71c466fe62b06953e7b0d).
 
 The standalone test APK uses a distinct package name and a one-off test signature. It is not a same-signature upgrade for older Pilot V4 or other test packages. If versions are installed alongside one another, stop the old background service before launching the new version to avoid port conflicts.
