@@ -1,6 +1,8 @@
 # OpenKinGuard
 
-> 当前 main 源码基线：Android 0.10.4（versionCode 74）+ OpenWrt 家庭中继 0.3.7。本轮阶段二仅进行源码编译与 JVM 测试，不生成 APK/AAB、不签名、不安装，也不代表 Android 10/17 真机验收。详见 `RELEASE_NOTES_0.10.4.md` 与 `RELEASE_NOTES_RELAY_0.3.7.md`。
+> **当前 Android 开发版：0.11.0-family-guard（versionCode 78）。** 新增独立家庭守护页面、用户主动选择的一小时会话、设备状态、位置/会话轨迹、地点事件与逐关系共享授权。沿用原有身份、加密、LAN/UDP/P2P/私人中继；公共 Nostr 不转发业务。完整 JVM 回归 339 项通过，Android 10/16 模拟器冷启动、家人页、明确开启/停止前台服务均通过；独立测试 APK 与模拟器作业见 [0.11 验证工作流](https://github.com/tigaotg/openkinguard-build/actions/runs/51773631043)。原有真机、跨网和连续耗电验证不可由云端测试替代。详见 [0.11.0 更新说明](RELEASE_NOTES_0.11.0.md)。
+>
+> 以下为历史开发记录，旧版号不代表当前源码基线。
 （开源家人守护）
 
 > **当前开发预览：0.10.2-family-relay-pairing（versionCode 72）。** “连接家人”新增“同家庭中继添加家人”：可列出同节点在线且经管理员批准的设备指纹，发送签名邀请；对方明确同意、双方核对8位安全码后才创建帮助关系。要求手机和家庭中继同时升级，暂未完成 Android 10/17 双机实测。详见 [0.10.2 更新说明](RELEASE_NOTES_0.10.2.md)。

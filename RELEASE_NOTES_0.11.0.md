@@ -12,3 +12,10 @@
 - CI 单元测试以及 Android 10/API 29、Android 16/API 36 模拟器测试；Android 17、双机移动数据网络、耗电和长期后台仍需要实际设备验收。
 
 本期支持手动授权的一小时会话；不承诺全天候跟踪、精确实时或交通方式识别。无第三方地图 SDK、无官方新云服务。
+
+## 云端验证记录（2026-12-25）
+
+- 验证源码：`5e5f5d54b225f41d59c71c466fe62b06953e7b0d`。完整 Phase 5 JVM 回归 339 项，0 失败、0 错误、0 跳过（App 165，核心引擎 70，模拟适配器 5，协议 99，其中新家庭协议 8）。原中继和阶段四 SOS 验证通过。
+- [家庭守护构建与模拟器工作流](https://github.com/tigaotg/openkinguard-build/actions/runs/51773631043) 全部成功：API 29 与 API 36 的应用安装/启动/恢复、家人导航、用户主动同意的无定位限时会话确实启动前台服务、明确停止后服务退出。API 36 另验证拒绝通知授权时启动不崩溃。
+- 原始独立 FieldTest APK（与模拟器 PilotV4 构建为同一源码，包名及签名不同）经 apksigner v2 验证，versionCode 78，包名 io.github.tigaotg.openkinguard.debug.fieldtest110。APK 87,530,254 字节，SHA256：6da2e086b5dbdd6df3d1d2558c437ff3323ef5c16d4148877812dfc50448032a。[对应下载产物](https://github.com/tigaotg/openkinguard-build/actions/runs/51773631043/artifacts/17843063948)。每次一次性 CI 签名不同，不可覆盖安装同包名不同证书的 APK；若并存旧测试版，先停止旧版后台服务再打开新版，避免共用局域网端口冲突。
+- 已验证源码、协议测试、构建、实际模拟器生命周期；尚未在两台真实手机验证跨运营商新状态消息、GPS 移动轨迹、锁屏长期运行或电量消耗，模拟器也未模拟两台已绑定手机的完整跨网轨迹传输。地图总览为离线相对位置图，不含道路底图。
